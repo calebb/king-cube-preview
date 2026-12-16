@@ -37,7 +37,7 @@ const routes=[['/','Home'],['/ice','Ice lineup'],['/ice/cube','Product detail'],
     if(route==='/'||route==='/ice'){
       const card=page.locator('.kc-ice-card').first();
       const css=await card.evaluate(e=>{const s=getComputedStyle(e),a=e.querySelector('.kc-ice-card-art'),r=getComputedStyle(a);return {display:s.display,radius:s.borderRadius,artDisplay:r.display,ratio:r.aspectRatio};});
-      assert.equal(css.display,'flex');assert.equal(css.radius,'22px');assert.equal(css.artDisplay,'grid');assert.equal(css.ratio,'4 / 3');
+      assert.equal(css.display,'flex');assert.equal(css.radius,'22px');assert.equal(css.artDisplay,'grid');assert.equal(css.ratio,width<780?'1 / 1':'4 / 3');
       assert.equal(await page.locator('.kc-ice-card').count(),5);
       const control=card.locator('[data-catalog-bags]');
       await control.locator('.kc-bag-step--plus').click();
