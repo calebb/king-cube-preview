@@ -16,7 +16,7 @@ We're sharing our next website with our partners and engineering team. Take a lo
 
 You can build an order and try checkout with a test card or bank account. No real orders or payments are collected.
 
-To explore the restaurant account experience, choose **Sign in → Try the sample account**. The preview shows its own sign-in code; no email is sent. All sample details are fictional. Real customer records and operations stay private.
+To explore the restaurant account experience, choose **Sign in → Try the sample account**. The preview shows its own sign-in code; no email is sent. All sample details are fictional. You can also enter a test email and create your own preview profile; it stays in the current tab until you sign out. Real customer records and operations stay private.
 
 ## Help us get the details right
 
