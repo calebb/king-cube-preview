@@ -90,6 +90,7 @@ async function main(){
   if(width===390){
    await page.evaluate(()=>location.hash='#/ice');await page.locator('[data-screen-label="Ice lineup"]').waitFor({state:'visible'});
    await cart(page);let drawer=page.locator('[data-dlg="drawer"]');
+   assert.equal(await drawer.getByRole('heading',{name:'Bank payment processing',exact:true}).filter({visible:true}).count(),0,'A prior payment receipt leaked into the new review');
    await drawer.locator('#checkout-stamp-mode').selectOption('new');
    await drawer.getByRole('button',{name:'Continue',exact:true}).click();
    await drawer.locator('[data-cart-stamp-upload][aria-invalid="true"]').waitFor({state:'visible'});
