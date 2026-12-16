@@ -14,6 +14,7 @@ module.exports=async function(browser,base,capture){
     assert(d.scrollWidth<=width+1,'Study horizontal overflow '+width+'/'+i);assert(d.fonts.every(f=>f.loaded),'Study fonts missing');
     await page.locator('#full img').evaluate(e=>e.decode());assert((await page.evaluate(()=>window.heroStudyDiagnostics())).photo.every(p=>p.naturalWidth>0));
     if(width<600){const intro=await page.locator('#full .intro').boundingBox(),photo=await page.locator('#full .photo').boundingBox(),hero=await page.locator('#full .hero').boundingBox();assert(intro.y+intro.height<=photo.y+1,'Mobile actions must precede the photo');assert(photo.width>=hero.width*.95,'Mobile photo is needlessly compact');}
+    if(width>=1000&&i===5){const script=await page.locator('#full .editorial .c').boundingBox(),intro=await page.locator('#full .intro').boundingBox();assert(script.y+script.height<=intro.y,'The bar edition script overlaps supporting copy');}
     assert.equal(d.activeOptions,1);assert.equal(d.activeAnimations,0);
     if(width===390||width===1440)await capture(page,'hero-option-'+i+'-'+width,'#full .hero');
     reports.push({width,option:i,status:'passed'});
