@@ -181,6 +181,21 @@ async function main(){
   }
   await context.close();current=null;
  }
+
+ for(const width of [320,390]){
+  const context=await browser.newContext({viewport:{width,height:568},reducedMotion:'reduce'}),page=await context.newPage();current=page;
+  await ready(page,'/ice','Ice lineup');await page.getByRole('button',{name:'Sign in or open an account',exact:true}).click();
+  const auth=page.locator('[data-dlg="signin"]');await auth.getByRole('button',{name:'Try the sample account',exact:true}).click();await auth.getByRole('button',{name:'Show code',exact:true}).click();
+  await auth.locator('[data-auth-focus="code"]').fill((await auth.locator('[data-signin-code]').innerText()).trim());await auth.getByRole('button',{name:'Sign in',exact:true}).click();
+  await page.locator('[data-screen-label="Account"]').waitFor({state:'visible'});await page.evaluate(()=>location.hash='#/ice');await page.locator('[data-screen-label="Ice lineup"]').waitFor({state:'visible'});
+  await page.locator('.kc-ice-card').first().locator('.kc-bag-step--plus').click();
+  await page.getByRole('button',{name:/^(?:Review order|View \d+ bags?|\d+ bags?)(?:\s|$)/}).filter({visible:true}).first().click();
+  const drawer=page.locator('[data-dlg="drawer"]');await drawer.locator('#checkout-stamp-mode').selectOption('new');await drawer.locator('.kc-cart-body').evaluate(e=>e.scrollTop=0);
+  await drawer.getByRole('button',{name:'Continue',exact:true}).click();await drawer.getByText('Upload artwork to continue.',{exact:true}).waitFor();
+  const upload=await drawer.locator('.kc-cart-stamp-file-trigger').boundingBox(),body=await drawer.locator('.kc-cart-body').boundingBox();
+  assert(upload.y>=body.y-1&&upload.y+upload.height<=body.y+body.height+1,'Upload target outside the short drawer body');
+  await snap(page,'stamp-recovery-short-'+width);console.log('SHORT_STAMP_PASS',width);await context.close();current=null;
+ }
  const ctx=await browser.newContext({viewport:{width:390,height:900},reducedMotion:'no-preference',recordVideo:{dir:path.join(output,'motion'),size:{width:390,height:900}}}),page=await ctx.newPage();current=page;await ready(page,'/ice','Ice lineup');
  const card=page.locator('.kc-ice-card').first(),plus=card.locator('.kc-bag-step--plus'),minus=card.locator('.kc-bag-step--minus'),pill=card.locator('.kc-bag-control'),before=await pill.boundingBox();
  await plus.click();await page.waitForFunction(()=>document.querySelector('.kc-bag-step--plus').getAnimations().some(a=>a.id==='kc-bag-button'));
