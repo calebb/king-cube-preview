@@ -174,7 +174,7 @@ async function main(){
   assert.equal(await profilePage.getByText('No deliveries yet.',{exact:true}).count(),1);
   assert.equal(await profilePage.getByText('Show all time',{exact:true}).filter({visible:true}).count(),0);
   assert.equal(await profilePage.getByRole('button',{name:'Delivery CSV',exact:true}).filter({visible:true}).count(),0);
-  const picker=profilePage.locator('[data-account-select="loc"]');assert(await picker.isVisible());assert(await picker.locator('.acct-location-value').evaluate(e=>parseFloat(getComputedStyle(e).fontSize)>=15),'Location name was reduced to label text');await picker.locator('[data-account-select-trigger]').click();
+  const picker=profilePage.locator('[data-account-select="loc"]');assert(await picker.isVisible());assert(await picker.locator('.acct-location-value').evaluate(e=>[e,...e.querySelectorAll('*')].filter(n=>n.textContent.trim()).every(n=>parseFloat(getComputedStyle(n).fontSize)>=15)),'Location name was reduced to label text');await picker.locator('[data-account-select-trigger]').click();
   const locationOption=picker.getByRole('option');assert.equal(await locationOption.count(),1);await locationOption.click();assert.equal(await picker.locator('[data-account-select-trigger]').getAttribute('aria-expanded'),'false');
   await profilePage.getByRole('button',{name:'Delivery settings',exact:true}).click();const settings=profilePage.locator('[data-dlg="deliverySettings"]');
   assert.doesNotMatch(await settings.innerText(),/Bag quantity|Change frequency|Skip this delivery|Pause deliveries|Weekly order reminder/);
