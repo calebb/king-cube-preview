@@ -19,6 +19,7 @@ module.exports = async function checkHeroMotion(browser, baseURL) {
     }, { hiddenFixture });
     await page.goto(baseURL.replace(/#.*$/, '') + '#/');
     await page.locator('[data-hero-photo]').waitFor({ state: 'visible' });
+    await page.evaluate(()=>document.fonts.ready);
   }
   async function snapshot(page) {
     return page.evaluate(() => {
@@ -50,8 +51,8 @@ module.exports = async function checkHeroMotion(browser, baseURL) {
       assert.equal(settled.x, 0); assert.equal(settled.y, 0);
       assert(Math.abs(settled.scale - 1.07) < .0001, 'original centered resting crop');
       assert.equal(settled.opacity, '1');
-      assert.equal(settled.frame.width, first.frame.width);
-      assert.equal(settled.frame.height, first.frame.height);
+      assert(Math.abs(settled.frame.width-first.frame.width)<.25, 'Hero frame width changed beyond subpixel rounding');
+      assert(Math.abs(settled.frame.height-first.frame.height)<.25, 'Hero frame height changed beyond subpixel rounding');
       const add = page.locator('[data-screen-label="Home"] [data-catalog-bags] .kc-bag-step--plus').first();
       await add.click();
       await page.waitForTimeout(100);
