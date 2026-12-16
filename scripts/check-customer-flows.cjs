@@ -21,9 +21,9 @@ async function main(){
   await page.locator('[data-screen-label="'+label+'"]').filter({visible:true}).first().waitFor();
   await page.evaluate(()=>document.fonts.ready);
  }
- async function snap(page,name,selector){
-  const locator=selector?page.locator(selector).filter({visible:true}).first():null;if(!selector)await page.evaluate(()=>scrollTo(0,0));
-  if(locator)await locator.screenshot({path:path.join(output,name+'.png')});else await page.screenshot({path:path.join(output,name+'.png'),fullPage:true});
+ async function snap(page,name,selector,keepScroll=false){
+  const locator=selector?page.locator(selector).filter({visible:true}).first():null;if(!selector&&!keepScroll)await page.evaluate(()=>scrollTo(0,0));
+  if(locator)await locator.screenshot({path:path.join(output,name+'.png')});else await page.screenshot({path:path.join(output,name+'.png'),fullPage:!keepScroll});
   if([320,390,1440].some(w=>name.includes('-'+w))){const jpg=locator?await locator.screenshot({type:'jpeg',quality:75}):await page.screenshot({type:'jpeg',quality:75});console.log('KC_CHECKOUT_VISUAL_'+name+'='+jpg.toString('base64'));}
  }
  async function cart(page){
@@ -195,6 +195,53 @@ async function main(){
   const upload=await drawer.locator('.kc-cart-stamp-file-trigger').boundingBox(),body=await drawer.locator('.kc-cart-body').boundingBox();
   assert(upload.y>=body.y-1&&upload.y+upload.height<=body.y+body.height+1,'Upload target outside the short drawer body');
   await snap(page,'stamp-recovery-short-'+width);console.log('SHORT_STAMP_PASS',width);await context.close();current=null;
+ }
+
+ for(const width of [320,390,768,1079,1080,1440]){
+  const context=await browser.newContext({viewport:{width,height:900},reducedMotion:'reduce'}),page=await context.newPage();current=page;
+  await ready(page,'/ice','Ice lineup');
+  const options=page.locator('.kc-catalog-options, aside[aria-label="Order summary"]').filter({visible:true}).first();
+  assert.equal(await page.locator('.kc-catalog-options').isVisible(),width<1080,'Pricing controls do not follow the hidden summary boundary');
+  assert.equal(await options.getByRole('group',{name:'Delivery or pickup',exact:true}).count(),1);
+  await page.locator('.kc-ice-card').nth(0).locator('.kc-bag-step--plus').click();await page.locator('.kc-ice-card').nth(1).locator('.kc-bag-step--plus').click();
+  const expected=await page.evaluate(()=>{const p=window.KC_DATA.PRODUCTS.find(p=>p.id==='cube');return Object.fromEntries(window.KC_DATA.FREQUENCIES.map(f=>[f.id,window.KC.money.fmt(window.KC.catalog.listBagPrice(p,f.id))]));});
+  await options.getByRole('button',{name:/^Pickup/}).click();
+  for(const [id,label] of [['weekly','Weekly'],['biweekly','Every 2 weeks'],['monthly','Monthly'],['once','One time']]){
+   if(width<1080)await options.getByRole('combobox',{name:'Frequency',exact:true}).selectOption(id);
+   else await options.getByRole('group',{name:'Frequency',exact:true}).getByRole('button',{name:new RegExp('^'+label)}).click();
+   assert.equal(await page.locator('.kc-ice-card-price strong').first().innerText(),expected.weekly);
+  }
+  await page.evaluate(()=>location.hash='#/ice/cube');await page.locator('[data-screen-label="Product detail"]').waitFor({state:'visible'});
+  const panel=page.locator('.kc-pdp-order-panel'),methods=panel.getByRole('group',{name:'Delivery or pickup',exact:true}),frequency=panel.getByRole('group',{name:'Frequency',exact:true});
+  assert((await methods.boundingBox()).y<(await frequency.boundingBox()).y,'Fulfillment must precede price choices');
+  assert((await panel.innerText()).includes('Pickup price per bag'));assert((await panel.innerText()).includes('weekly base price'));
+  assert.deepEqual(await frequency.locator('button > span:last-child').allInnerTexts(),Object.keys(expected).map(()=>expected.weekly));
+  await methods.getByRole('button',{name:/^Delivery/}).click();
+  assert((await panel.innerText()).includes('Delivery price per bag'));
+  assert.deepEqual(await frequency.locator('button > span:last-child').allInnerTexts(),Object.values(expected));
+  await frequency.getByRole('button',{name:/^Monthly, delivery,/}).click();
+  if([390,1440].includes(width))await snap(page,'fulfillment-product-'+width,'.kc-pdp-order-panel');
+  const review=panel.getByRole('button',{name:'Review order',exact:true}).filter({visible:true});await review.evaluate(e=>e.scrollIntoView({block:'center',behavior:'instant'}));
+  const reviewBox=await review.boundingBox();assert(reviewBox.y>=90&&reviewBox.y+reviewBox.height<=820,'PDP review action is not clear of the fixed bars');
+  if([390,1440].includes(width))await snap(page,'fulfillment-product-action-'+width,null,true);
+  await review.click();const drawer=page.locator('[data-dlg="drawer"]');await drawer.getByRole('button',{name:/^Pickup/}).click();await drawer.getByRole('button',{name:'Close order',exact:true}).click();
+  assert.equal(await methods.getByRole('button',{name:/^Pickup/}).getAttribute('aria-pressed'),'true');
+  await page.evaluate(()=>location.hash='#/ice');await page.locator('[data-screen-label="Ice lineup"]').waitFor({state:'visible'});await page.reload();await page.locator('[data-screen-label="Ice lineup"]').waitFor({state:'visible'});
+  const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('kc-order-v1')));assert.equal(saved.fulfill,'pickup');assert.equal(saved.freq,'monthly');assert.equal(saved.cart.cube,1);assert.equal(saved.cart['high-cube'],1);
+  if(width<1080)assert.equal(await page.locator('.kc-catalog-options select').inputValue(),'monthly');
+  if([390,1440].includes(width))await snap(page,'fulfillment-catalog-'+width,width<1080?'.kc-catalog-options':'aside[aria-label="Order summary"]');
+  await ready(page,'/','Home');
+  const homeOptions=page.locator('.kc-catalog-options, aside[aria-label="Order summary"]').filter({visible:true}).first();await homeOptions.getByRole('button',{name:/^Delivery/}).click();
+  assert.equal(await page.locator('.kc-ice-card-price strong').first().innerText(),expected.monthly);
+  if([390,1440].includes(width)){
+   await page.evaluate(()=>scrollTo(0,0));
+   await page.getByRole('button',{name:'Sign in or open an account',exact:true}).click();const auth=page.locator('[data-dlg="signin"]');
+   await auth.getByRole('button',{name:'Try the sample account',exact:true}).click();await auth.getByRole('button',{name:'Show code',exact:true}).click();await auth.locator('[data-auth-focus="code"]').fill((await auth.locator('[data-signin-code]').innerText()).trim());await auth.getByRole('button',{name:'Sign in',exact:true}).click();
+   await page.locator('[data-screen-label="Account"]').waitFor({state:'visible'});await page.evaluate(()=>location.hash='#/ice/cube');await page.locator('[data-screen-label="Product detail"]').waitFor({state:'visible'});
+   await page.locator('.kc-pdp-order-panel').getByRole('button',{name:/^Pickup/}).click();assert.equal((await page.evaluate(()=>JSON.parse(localStorage.getItem('kc-order-v1')))).freq,'monthly');
+  }
+  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Pricing controls overflow');
+  console.log('FULFILLMENT_PASS',width);await context.close();current=null;
  }
  const ctx=await browser.newContext({viewport:{width:390,height:900},reducedMotion:'no-preference',recordVideo:{dir:path.join(output,'motion'),size:{width:390,height:900}}}),page=await ctx.newPage();current=page;await ready(page,'/ice','Ice lineup');
  const card=page.locator('.kc-ice-card').first(),plus=card.locator('.kc-bag-step--plus'),minus=card.locator('.kc-bag-step--minus'),pill=card.locator('.kc-bag-control'),before=await pill.boundingBox();
