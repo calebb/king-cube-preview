@@ -14,7 +14,9 @@ We're sharing our next website with our partners and engineering team. Take a lo
 - [Go behind the ice](https://calebb.github.io/king-cube-preview/#/about)
 - [Learn about ice](https://calebb.github.io/king-cube-preview/#/learn)
 
-This preview doesn't accept orders or payments. Customer accounts and operations aren't available here.
+You can build an order and try checkout with a test card or bank account. No real orders or payments are collected.
+
+To explore the restaurant account experience, choose **Sign in → Try the sample account**. The preview shows its own sign-in code; no email is sent. All sample details are fictional. Real customer records and operations stay private.
 
 ## Help us get the details right
 
