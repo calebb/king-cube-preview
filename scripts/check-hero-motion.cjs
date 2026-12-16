@@ -19,16 +19,17 @@ module.exports = async function checkHeroMotion(browser, baseURL) {
     }, { hiddenFixture });
     await page.goto(baseURL.replace(/#.*$/, '') + '#/');
     await page.locator('[data-hero-photo]').waitFor({ state: 'visible' });
+    await page.waitForFunction(()=>!document.getElementById('kc-boot'));
     await page.evaluate(()=>document.fonts.ready);
   }
   async function snapshot(page) {
     return page.evaluate(() => {
       const image = document.querySelector('[data-hero-photo]'), audit = window.__heroMotionAudit;
-      const matrix = new DOMMatrixReadOnly(getComputedStyle(image).transform), frame = image.closest('[data-hero-photo-frame]').getBoundingClientRect();
+      const matrix = new DOMMatrixReadOnly(getComputedStyle(image).transform), frameNode=image.closest('[data-hero-photo-frame]'), frame=frameNode.getBoundingClientRect();
       const call = audit.calls[0];
       return { calls: audit.calls.length, sameNode: !call || call.node === image, time: call?.animation.currentTime ?? null,
         playState: call?.animation.playState || null, x: matrix.m41, y: matrix.m42, scale: matrix.a,
-        opacity: getComputedStyle(image).opacity, frame: { x: frame.x, y: frame.y, width: frame.width, height: frame.height } };
+        opacity: getComputedStyle(image).opacity, layout:{width:frameNode.offsetWidth,height:frameNode.offsetHeight}, frame: { x: frame.x, y: frame.y, width: frame.width, height: frame.height } };
     });
   }
   for (const width of [320, 390, 1440]) {
@@ -51,8 +52,7 @@ module.exports = async function checkHeroMotion(browser, baseURL) {
       assert.equal(settled.x, 0); assert.equal(settled.y, 0);
       assert(Math.abs(settled.scale - 1.07) < .0001, 'original centered resting crop');
       assert.equal(settled.opacity, '1');
-      assert(Math.abs(settled.frame.width-first.frame.width)<.25, 'Hero frame width changed beyond subpixel rounding');
-      assert(Math.abs(settled.frame.height-first.frame.height)<.25, 'Hero frame height changed beyond subpixel rounding');
+      assert.deepEqual(settled.layout,first.layout,'Photo motion must not change the frame layout');
       const add = page.locator('[data-screen-label="Home"] [data-catalog-bags] .kc-bag-step--plus').first();
       await add.click();
       await page.waitForTimeout(100);
