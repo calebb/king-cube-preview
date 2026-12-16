@@ -1,5 +1,29 @@
-# King Cube marketing preview
+# King Cube
 
-Public marketing-only preview. The maintained source, account workspace and operations stay in the private calebb/king-cube repository.
+**It's more than frozen water.**
 
-This is a visual and interaction preview; it does not process payments or accept orders.
+We make crystal-clear, hand-cut cocktail ice in Doraville, Georgia, for the bars, restaurants, hotels and events of our home state.
+
+## [View the website preview](https://calebb.github.io/king-cube-preview/)
+
+We're sharing our next website with our partners and engineering team. Take a look around on your phone or a larger screen.
+
+- [Find your ice](https://calebb.github.io/king-cube-preview/#/ice)
+- [Meet the King Cube Club](https://calebb.github.io/king-cube-preview/#/club)
+- [Explore our restaurant guide](https://calebb.github.io/king-cube-preview/#/restaurants)
+- [Go behind the ice](https://calebb.github.io/king-cube-preview/#/about)
+- [Learn about ice](https://calebb.github.io/king-cube-preview/#/learn)
+
+This preview doesn't accept orders or payments. Customer accounts and operations aren't available here.
+
+## Help us get the details right
+
+If something feels off, tell us the page, your device or screen width, and what happened. Screenshots are welcome.
+
+## For our engineering team
+
+This repository holds the published preview build, its assets and deployment checks. Our maintained website source and engineering documentation stay in our private repository and will be shared separately.
+
+---
+
+Crafted in Doraville, Georgia.
