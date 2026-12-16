@@ -28,7 +28,7 @@ module.exports=async function(browser,base,capture){
   await page.goto(new URL('hero-study/',base).href);await page.waitForFunction(()=>typeof window.heroStudyDiagnostics==='function');await page.evaluate(()=>document.fonts.ready);
   await page.getByRole('button',{name:'Replay entrance',exact:true}).click();await page.waitForFunction(()=>window.heroStudyDiagnostics().activeAnimations>0);
   await page.getByRole('button',{name:'Motion on',exact:true}).click();assert.equal(await page.evaluate(()=>window.heroStudyDiagnostics().activeAnimations),0);
-  await page.getByRole('button',{name:'Motion off',exact:true}).click();await page.emulateMedia({reducedMotion:'reduce'});assert.equal(await page.evaluate(()=>window.heroStudyDiagnostics().activeAnimations),0);
+  await page.getByRole('button',{name:'Motion off',exact:true}).click();await page.emulateMedia({reducedMotion:'reduce'});await page.waitForFunction(()=>window.heroStudyDiagnostics().reducedMotion&&window.heroStudyDiagnostics().activeAnimations===0);assert.equal(await page.evaluate(()=>window.heroStudyDiagnostics().activeAnimations),0);
  }finally{await context.close();}
  return reports;
 };
