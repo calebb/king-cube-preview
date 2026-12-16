@@ -46,7 +46,7 @@ jobs:
         with:
           node-version: '24.16.0'
       - run: npm install --prefix "$RUNNER_TEMP/qa" --ignore-scripts playwright@1.66.0
-      - run: node "$RUNNER_TEMP/qa/node_modules/playwright/cli.js" install --with-deps chromium
+      - run: node "$RUNNER_TEMP/qa/node_modules/playwright/cli.js" install --with-deps chromium webkit
       - run: node scripts/check-live.cjs
         env:
           NODE_PATH: ${{ runner.temp }}/qa/node_modules

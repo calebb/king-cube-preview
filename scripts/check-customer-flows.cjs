@@ -1,5 +1,5 @@
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict');
-const {chromium}=require('playwright');
+const {chromium,webkit}=require('playwright');
 const output=path.resolve('evidence/customer-browser'),widths=[320,390,768,900,901,1080,1440],results=[];
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function main(){
@@ -16,7 +16,7 @@ async function main(){
  console.log('LIVE_BUILD_MATCH='+hash(expected));
  const browser=await chromium.launch({headless:true});let current;
  async function ready(page,route,label){
-  await page.goto(base+'?release='+encodeURIComponent(process.env.GITHUB_SHA||'live')+'&qa='+encodeURIComponent(route)+'#'+route);
+  await page.goto(base+'?release='+encodeURIComponent(process.env.GITHUB_SHA||'qa')+'&qa='+encodeURIComponent(route)+'#'+route);
   await page.locator('[data-kc-root]').waitFor({state:'visible'});await page.waitForFunction(()=>!document.getElementById('kc-boot'));
   await page.locator('[data-screen-label="'+label+'"]').filter({visible:true}).first().waitFor();
   await page.evaluate(()=>document.fonts.ready);
@@ -49,7 +49,7 @@ async function main(){
   await page.getByRole('button',{name:'Confirm test order',exact:true}).filter({visible:true}).click();
   await page.locator('[data-checkout-page] [aria-invalid="true"]').first().waitFor({state:'visible'});
   for(const[name,value]of Object.entries({biz:'Example Bar',contact:'Sample Owner',email:'owner@example.test',phone:'4045550100',street:'100 Example Street',city:'Atlanta',state:'GA',zip:'30303'}))await page.locator('[data-checkout-page] [name="'+name+'"]').fill(value);
-  await page.getByText('Payment preview. No real payment will be collected.',{exact:true}).filter({visible:true}).click();
+  await page.getByText('Test checkout. No charge.',{exact:true}).filter({visible:true}).click();
   assert.equal(await page.locator('[data-checkout-page] [aria-invalid="true"]').count(),0,'Corrected checkout fields retained stale errors');await snap(page,'guest-checkout-'+width);
   await page.evaluate(()=>window.KC_CHECKOUT_PREVIEW.declineNext=true);
   await page.getByRole('button',{name:'Confirm test order',exact:true}).filter({visible:true}).click();
@@ -92,6 +92,7 @@ async function main(){
    await cart(page);let drawer=page.locator('[data-dlg="drawer"]');
    assert.equal(await drawer.getByRole('heading',{name:'Bank payment processing',exact:true}).filter({visible:true}).count(),0,'A prior payment receipt leaked into the new review');
    await drawer.locator('#checkout-stamp-mode').selectOption('new');
+   assert.doesNotMatch(await drawer.locator('.kc-cart-footer').innerText(),/Includes the one-time|stamp/i);
    await drawer.getByRole('button',{name:'Continue',exact:true}).click();
    await drawer.locator('[data-cart-stamp-upload][aria-invalid="true"]').waitFor({state:'visible'});
    await drawer.getByText('Upload artwork to continue.',{exact:true}).waitFor();
@@ -169,17 +170,55 @@ async function main(){
   await create.click();await profilePage.locator('[data-screen-label="Account"]').waitFor({state:'visible'});await profilePage.getByRole('heading',{name:'Own Restaurant',exact:true}).waitFor();
   assert.equal(await profilePage.locator('[data-screen-label="New account"]').isVisible(),false);
   await snap(profilePage,'new-profile-'+viewport.width);
+  assert.equal(await profilePage.locator('.kc-delivery-card').count(),0,'Empty delivery hero returned');
+  assert.equal(await profilePage.getByText('No deliveries yet.',{exact:true}).count(),1);
+  assert.equal(await profilePage.getByText('Show all time',{exact:true}).filter({visible:true}).count(),0);
+  assert.equal(await profilePage.getByRole('button',{name:'Delivery CSV',exact:true}).filter({visible:true}).count(),0);
+  const picker=profilePage.locator('[data-account-select="loc"]');assert(await picker.isVisible());await picker.locator('[data-account-select-trigger]').click();
+  const locationOption=picker.getByRole('option');assert.equal(await locationOption.count(),1);await locationOption.click();assert.equal(await picker.locator('[data-account-select-trigger]').getAttribute('aria-expanded'),'false');
+  await profilePage.getByRole('button',{name:'Delivery settings',exact:true}).click();const settings=profilePage.locator('[data-dlg="deliverySettings"]');
+  assert.doesNotMatch(await settings.innerText(),/Bag quantity|Change frequency|Skip this delivery|Pause deliveries|Weekly order reminder/);
+  await settings.getByRole('button',{name:'Close delivery settings',exact:true}).click();
+  await profilePage.evaluate(()=>location.hash='#/account/locations');
+  await profilePage.getByRole('button',{name:'Add a location',exact:true}).click();
+  const location=profilePage.locator('[data-dlg="location"]'),lp=await location.locator(':scope > .kc-customer-panel').boundingBox();
+  assert(lp.width<=900.5&&lp.x>=11&&lp.y>=11&&lp.y+lp.height<=viewport.height-11,'Location modal escapes its viewport');
+  await snap(profilePage,'location-modal-'+viewport.width,'[data-dlg="location"]');
+  await location.getByRole('button',{name:/Close/}).click();
+  await profilePage.evaluate(()=>location.hash='#/account/people');await profilePage.getByRole('button',{name:'Add a person',exact:true}).click();
+  const people=profilePage.locator('[data-dlg="people"]'),pp=await people.locator(':scope > .kc-customer-panel').boundingBox();assert(pp.width<=760.5&&pp.x>=11&&pp.y>=11&&pp.y+pp.height<=viewport.height-11,'People modal escapes viewport');
+  await snap(profilePage,'people-modal-'+viewport.width,'[data-dlg="people"]');
+  await people.getByRole('button',{name:'Close add person',exact:true}).click();
+  await profilePage.evaluate(()=>location.hash='#/account/details');
+  await profilePage.getByLabel('Listing name',{exact:true}).fill('Live venue');
+  await profilePage.getByLabel('Website',{exact:true}).fill('example.test');
+  await profilePage.getByLabel(/^Instagram/).fill('kingcubeice');
+  const preview=profilePage.locator('[data-guide-card-preview]');await preview.getByText('Live venue',{exact:true}).waitFor();
+  assert.match(await preview.getByRole('link',{name:'@kingcubeice',exact:true}).getAttribute('href'),/^https:\/\/(?:www\.)?instagram\.com\/kingcubeice\/?$/);
+  assert.equal(await preview.getByRole('link',{name:'Website',exact:true}).getAttribute('href'),'https://example.test/');
+  await snap(profilePage,'listing-live-'+viewport.width,'[data-screen-label="Account"]');
+  await profilePage.evaluate(()=>location.hash='#/account/popups');
+  const popup=profilePage.locator('kc-popup-workspace');await popup.locator('[data-field="publicAddress"]').waitFor({state:'visible'});
+  assert.equal(await popup.locator('textarea[data-field="publicAddress"]').count(),0);
+  assert.equal(await popup.locator('[data-field="publicCity"]').count(),1);
+  assert(await popup.locator('select').first().evaluate(e=>getComputedStyle(e).appearance==='none'&&getComputedStyle(e).backgroundImage.includes('data:image/svg')));
+  await snap(profilePage,'popups-address-'+viewport.width,'kc-popup-workspace');
+
+
+
+  await profilePage.evaluate(()=>scrollTo(0,0));await profilePage.getByRole('button',{name:'Preview Owner, account menu',exact:true}).click();
+  await profilePage.getByRole('menuitem',{name:'My profile',exact:true}).click();
+  const photo=profilePage.locator('[data-dlg="profilePhoto"]'),photoBox=await photo.locator(':scope > .kc-customer-panel').boundingBox();
+  assert(photoBox.width<=480.5&&photoBox.x>=11&&photoBox.y>=11&&photoBox.y+photoBox.height<=viewport.height-11,'Photo modal escapes viewport');
+  const png=await profilePage.evaluate(()=>{const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');x.fillStyle='#233ED2';x.fillRect(0,0,128,128);x.fillStyle='#DCEBFB';x.fillRect(32,32,64,64);return c.toDataURL('image/png').split(',')[1];});
+  await photo.getByLabel('Profile photo',{exact:true}).setInputFiles({name:'profile.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')});
+  await photo.getByAltText('Your selected profile photo',{exact:true}).waitFor();await snap(profilePage,'profile-photo-'+viewport.width,'[data-dlg="profilePhoto"]');
+  await photo.getByRole('button',{name:'Save',exact:true}).click();await photo.waitFor({state:'hidden'});
+  const avatar=profilePage.getByRole('button',{name:'Preview Owner, account menu',exact:true});
+  await avatar.locator('img').waitFor();await profilePage.reload();await profilePage.locator('[data-screen-label="Account"]').waitFor({state:'visible'});await avatar.locator('img').waitFor();
+  await avatar.click();await profilePage.getByRole('menuitem',{name:'My profile',exact:true}).click();await photo.getByRole('button',{name:'Remove photo',exact:true}).click();await photo.getByRole('button',{name:'Cancel',exact:true}).click();await photo.waitFor({state:'hidden'});assert.equal(await avatar.locator('img').count(),1,'Cancel removed committed photo');
+  await avatar.click();await profilePage.getByRole('menuitem',{name:'My profile',exact:true}).click();await photo.getByRole('button',{name:'Remove photo',exact:true}).click();await photo.getByRole('button',{name:'Save',exact:true}).click();await photo.waitFor({state:'hidden'});assert.equal(await avatar.locator('img').count(),0,'Remove did not restore initials');
   await context.close();current=null;console.log('OWN PROFILE PASS',viewport.width,viewport.height);
- }
- for(const width of [320,390,768,1440]){
-  const context=await browser.newContext({viewport:{width,height:900},reducedMotion:'reduce'}),marketing=await context.newPage();current=marketing;
-  for(const [route,label,name] of [['/','Home','home'],['/club','The Club','club'],['/restaurants','Restaurant guide','guide']]){
-   await ready(marketing,route,label);
-   assert(await marketing.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Live marketing overflow '+route+' '+width);
-   await snap(marketing,'live-marketing-'+name+'-'+width);
-   results.push({width,route,status:'passed',kind:'live-marketing'});console.log('LIVE MARKETING PASS',route,width);
-  }
-  await context.close();current=null;
  }
 
  for(const width of [320,390]){
@@ -214,7 +253,7 @@ async function main(){
   await page.evaluate(()=>location.hash='#/ice/cube');await page.locator('[data-screen-label="Product detail"]').waitFor({state:'visible'});
   const panel=page.locator('.kc-pdp-order-panel'),methods=panel.getByRole('group',{name:'Delivery or pickup',exact:true}),frequency=panel.getByRole('group',{name:'Frequency',exact:true});
   assert((await methods.boundingBox()).y<(await frequency.boundingBox()).y,'Fulfillment must precede price choices');
-  assert((await panel.innerText()).includes('Pickup price per bag'));assert((await panel.innerText()).includes('weekly base price'));
+  assert((await panel.innerText()).includes('Pickup price per bag'));assert.equal(await panel.locator('.kc-pricing-context').count(),0);
   assert.deepEqual(await frequency.locator('button > span:last-child').allInnerTexts(),Object.keys(expected).map(()=>expected.weekly));
   await methods.getByRole('button',{name:/^Delivery/}).click();
   assert((await panel.innerText()).includes('Delivery price per bag'));
@@ -254,6 +293,10 @@ async function main(){
  await sleep(350);assert.equal(await pill.locator('[data-kc-bag-feedback]').count(),0);
  await page.emulateMedia({reducedMotion:'reduce'});await plus.click();assert.equal(await pill.locator('[data-kc-bag-feedback]').count(),0,'Reduced motion did not bypass feedback');
  console.log('BUTTON FEEDBACK PASS');
+ const heroReport=await require('./check-hero-motion.cjs')(browser,base);console.log('HERO_MOTION_PASS='+JSON.stringify(heroReport));
+ const studyReport=await require('./check-hero-study.cjs')(browser,base,snap);console.log('HERO_STUDY_PASS='+JSON.stringify(studyReport));
+ const directoryReport=await require('./check-directory.cjs')(browser,base,snap);console.log('DIRECTORY_POLISH_PASS='+JSON.stringify(directoryReport));
+ const webkitReport=await require('./check-webkit.cjs')(webkit,base,snap);console.log('WEBKIT_CONTROLS_PASS='+JSON.stringify(webkitReport));
  await ctx.close();current=null;
  }catch(error){
   if(current){console.log('CHECKOUT_DIAGNOSTIC='+JSON.stringify(await current.evaluate(()=>({url:location.href,text:document.body.innerText.slice(0,4500),root:document.querySelector('[data-kc-root]')?.textContent.slice(0,2000)}))));await snap(current,'failure-390').catch(()=>{});}throw error;
