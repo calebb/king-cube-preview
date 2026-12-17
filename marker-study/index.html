@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>King Cube — Map label study</title>
+<style>
+@font-face{font-family:"Hanken Grotesk";font-style:normal;font-weight:300 800;font-display:swap;src:url("./fonts/hanken.woff2") format("woff2")}
+:root{--cobalt:#1e3fc8;--ink:#0f1a3c;--muted:#36446e;--cream:#fdfdfc;--ice:#dcebfb;--line:rgba(30,63,200,.24);--quiet:rgba(30,63,200,.12);font-family:"Hanken Grotesk",system-ui,sans-serif;color:var(--ink);background:var(--cream);font-synthesis:none}
+*{box-sizing:border-box}body{margin:0}button,input,select{font:inherit}button,select{color:inherit}a{color:var(--cobalt);text-underline-offset:3px}button,select,.choice{min-height:44px}button,select{border:1px solid var(--line);background:var(--cream);border-radius:6px}button{padding:10px 18px;font-weight:600;cursor:pointer}button:hover{background:var(--ice)}button:disabled{cursor:default;opacity:.65}select{padding:10px 35px 10px 12px;width:100%;font-size:15px}button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--cobalt);outline-offset:4px}
+.wrap{width:min(1320px,92%);margin:auto}.masthead{display:flex;justify-content:space-between;align-items:center;gap:20px;padding:24px 0;border-bottom:1px solid var(--quiet)}.brand{font-size:23px;letter-spacing:-.06em;font-weight:800;color:var(--cobalt)}.edition{font-size:13px;color:var(--muted);letter-spacing:.04em}.intro{display:grid;grid-template-columns:1.1fr 1fr;gap:48px;align-items:end;padding:46px 0 34px}.eyebrow{font-size:12px;text-transform:uppercase;letter-spacing:.13em;font-weight:600;color:var(--cobalt);margin:0 0 15px}h1{font-size:clamp(38px,4.5vw,64px);line-height:1.03;letter-spacing:-.05em;font-weight:600;margin:0;color:var(--cobalt)}h1 em{font-weight:300;font-style:normal;white-space:nowrap}p{margin:0}.intro-copy{font-size:17px;line-height:1.55;max-width:46ch;padding-bottom:4px}.intro-copy small{display:block;font-size:14px;margin-top:12px;color:var(--muted)}
+.controls{display:grid;grid-template-columns:1.3fr 1fr auto auto;gap:18px;align-items:end;background:#edf5fe;padding:20px 22px;margin-bottom:32px}.field>label{display:block;font-size:13px;font-weight:600;margin-bottom:7px}.motion{display:flex;align-items:center;gap:10px;min-height:44px;font-size:14px;cursor:pointer}.motion input,.choice input{width:18px;height:18px;accent-color:var(--cobalt);flex:none;margin:0}.motion-note{font-size:12px;color:var(--muted);margin-top:5px;max-width:24ch}.replay{background:var(--cobalt);color:var(--cream);border-color:var(--cobalt);white-space:nowrap}.replay:hover{background:#16309c}.comparison{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:26px;margin:0;padding:0;border:0;min-width:0}.comparison>legend{font-size:15px;font-weight:600;margin-bottom:20px;padding:0}.option{min-width:0}.option-header{display:flex;gap:12px;align-items:baseline;justify-content:space-between;margin-bottom:14px}.option h2{font-size:23px;font-weight:600;letter-spacing:-.03em;margin:0}.number{font-size:12px;color:var(--cobalt);letter-spacing:.08em}.map{height:356px;background:#eaf0ee;overflow:hidden;position:relative;isolation:isolate;border-radius:3px}.map svg{width:100%;height:100%;display:block}.map-meta{position:absolute;bottom:12px;left:12px;right:12px;display:flex;justify-content:space-between;gap:8px;pointer-events:none;font-size:11px;color:#36446e}.map-meta span{background:rgba(253,253,252,.94);padding:4px 6px;border-radius:2px}.dots{position:absolute;inset:0;pointer-events:none}.normal-dot{position:absolute;width:8px;height:8px;background:var(--cobalt);border-radius:50%;transform:translate(-50%,-50%)}.selected-dot{position:absolute;width:18px;height:18px;transform:translate(-50%,-50%);pointer-events:none;z-index:2}.dot-face{display:block;width:100%;height:100%;border:3px solid var(--cream);border-radius:50%;background:var(--cobalt)}.label-position{position:absolute;max-width:208px;width:max-content;z-index:3;pointer-events:none}.label-face{display:block;font-size:14px;font-weight:600;line-height:1.25;overflow-wrap:anywhere;text-align:center}.capsule .label-face{padding:9px 14px;background:var(--cobalt);color:var(--cream);border-radius:999px}.ticket .label-face{padding:10px 14px 15px;background:var(--ice);color:var(--ink);clip-path:polygon(7px 0,calc(100% - 7px) 0,100% 7px,100% calc(100% - 7px),calc(100% - 7px) 100%,7px 100%,0 calc(100% - 7px),0 7px);position:relative}.rule{display:block;height:2px;background:var(--cobalt)}.ticket .rule{position:absolute;left:12px;right:12px;bottom:7px;transform-origin:center}.note .label-face{padding:10px 13px 9px;background:var(--cream);color:var(--cobalt);border-radius:2px}.note .rule{width:22px;margin:7px auto 0;transform-origin:left}.caption{font-size:15px;line-height:1.5;margin-top:18px;min-height:68px;max-width:38ch}.motion-caption{font-size:12px;line-height:1.5;color:var(--muted);margin:9px 0 12px}.choice{display:flex;align-items:center;gap:10px;cursor:pointer;font-weight:600;font-size:14px;padding:10px 0;border-bottom:1px solid var(--quiet)}.choice:has(input:checked){color:var(--cobalt)}.option:has(input:checked) .number{font-weight:700}.placement{font-size:12px;color:var(--muted);line-height:1.5;margin-top:10px;min-height:36px}
+.study-notes{margin:35px 0 0;padding:24px 0;display:grid;grid-template-columns:1fr 1fr 1fr;gap:26px;border-top:1px solid var(--quiet)}.study-notes h2{font-size:15px;margin:0 0 8px;font-weight:600}.study-notes p{font-size:14px;line-height:1.55;max-width:40ch;color:var(--muted)}.selection-summary{font-size:14px;line-height:1.5;padding:16px 20px;background:#edf5fe;border-radius:3px}.foot{padding:24px 0 36px;font-size:12px;line-height:1.6;color:var(--muted);display:flex;justify-content:space-between;gap:24px}.foot p{max-width:65ch}.foot a{display:inline-block;min-height:30px;padding:3px 0}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+@media(max-width:1000px){.controls{grid-template-columns:1fr 1fr}.comparison{gap:18px}.option h2{font-size:20px}.intro{gap:30px}.map{height:326px}.caption{min-height:92px}}
+@media(max-width:779px){.wrap{width:calc(100% - 36px)}.masthead{padding:19px 0}.edition{font-size:12px}.intro{display:block;padding:32px 0 25px}.intro-copy{margin-top:20px;font-size:16px;max-width:50ch}h1{font-size:46px}.controls{gap:16px;padding:18px;margin-bottom:28px;grid-template-columns:1fr}.motion-note{max-width:none}.comparison{grid-template-columns:1fr;gap:32px}.option-header{margin-bottom:12px}.option h2{font-size:24px}.map{height:350px}.label-position{max-width:176px}.caption{min-height:0;max-width:48ch;margin-top:14px}.motion-caption{margin-top:6px}.placement{min-height:0}.study-notes{grid-template-columns:1fr;gap:22px;margin-top:28px}.foot{display:block}.foot p+p{margin-top:12px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="masthead"><span class="brand">KING CUBE</span><span class="edition">Guide / Label study 01</span></header>
+<main>
+<section class="intro" aria-labelledby="study-title">
+<div><p class="eyebrow">Three proposed directions</p><h1 id="study-title">A name <em>on the map.</em></h1></div>
+<p class="intro-copy">Three ways to give a selected place its own moment. Compare the shapes and entrances, then try a longer name or a point near the edge.<small>Same schematic map and placement rules in every option. Sample names; no real venue coordinates.</small></p>
+</section>
+<section class="controls" aria-label="Comparison controls">
+<div class="field"><label for="name">Sample name</label><select id="name" data-testid="name-select"><option value="short">Short — Little Bear</option><option value="long">Long — The Neighborhood Supper Club &amp; Bottle Shop</option><option value="unbroken">Unbroken — TheExtraordinarilyLongNeighborhoodSupperClub</option></select></div>
+<div class="field"><label for="position">Point position</label><select id="position" data-testid="position-select"><option value="center">Center</option><option value="left">Left edge</option><option value="right">Right edge</option><option value="top">Top edge — label below</option></select></div>
+<div><label class="motion"><input id="reduce-motion" type="checkbox" data-testid="motion-toggle"> Reduce motion</label><p class="motion-note" id="motion-note" data-testid="motion-status">Motion plays on selection or Replay.</p></div>
+<button class="replay" id="replay" type="button" data-testid="replay">Replay entrances <span aria-hidden="true">↗</span></button>
+</section>
+<fieldset class="comparison" data-testid="comparison">
+<legend>Compare directions and choose a preference</legend>
+<article class="option capsule" data-direction="capsule" data-testid="option-capsule">
+<div class="option-header"><h2>Cobalt capsule</h2><span class="number">01 / A</span></div>
+<div class="map" aria-hidden="true" data-testid="map-capsule"><div class="dots"></div><div class="selected-dot" data-testid="dot-capsule"><span class="dot-face"></span></div><div class="label-position" data-testid="label-capsule"><span class="label-face"><span class="venue-name">Little Bear</span></span></div><div class="map-meta"><span>Schematic map</span><span>N ↑</span></div></div>
+<p class="caption">A solid cobalt field brings the name forward. Soft ends keep the marker compact and familiar.</p><p class="motion-caption">4px lift + fade / 220ms</p>
+<label class="choice"><input type="radio" name="direction" value="capsule" checked data-testid="choose-capsule"> Prefer cobalt capsule</label><p class="placement" data-testid="placement-capsule">Above the point.</p>
+</article>
+<article class="option ticket" data-direction="ticket" data-testid="option-ticket">
+<div class="option-header"><h2>Ice ticket</h2><span class="number">02 / B</span></div>
+<div class="map" aria-hidden="true" data-testid="map-ticket"><div class="dots"></div><div class="selected-dot" data-testid="dot-ticket"><span class="dot-face"></span></div><div class="label-position" data-testid="label-ticket"><span class="label-face"><span class="venue-name">Little Bear</span><span class="rule"></span></span></div><div class="map-meta"><span>Schematic map</span><span>N ↑</span></div></div>
+<p class="caption">Clipped corners and an inset cobalt rule give the name a small printed-ticket character.</p><p class="motion-caption">6px lift / 180ms; rule opens / 220ms</p>
+<label class="choice"><input type="radio" name="direction" value="ticket" data-testid="choose-ticket"> Prefer ice ticket</label><p class="placement" data-testid="placement-ticket">Above the point.</p>
+</article>
+<article class="option note" data-direction="note" data-testid="option-note">
+<div class="option-header"><h2>Atlas note</h2><span class="number">03 / C</span></div>
+<div class="map" aria-hidden="true" data-testid="map-note"><div class="dots"></div><div class="selected-dot" data-testid="dot-note"><span class="dot-face"></span></div><div class="label-position" data-testid="label-note"><span class="label-face"><span class="venue-name">Little Bear</span><span class="rule"></span></span></div><div class="map-meta"><span>Schematic map</span><span>N ↑</span></div></div>
+<p class="caption">A matte paper note lets the cobalt name and short underline do the work. The quietest of the three.</p><p class="motion-caption">Fade / 180ms; underline draws / 160ms</p>
+<label class="choice"><input type="radio" name="direction" value="note" data-testid="choose-note"> Prefer atlas note</label><p class="placement" data-testid="placement-note">Above the point.</p>
+</article>
+</fieldset>
+<section class="study-notes" aria-label="Shared behavior">
+<div><h2>One orientation</h2><p>Names stay upright, above an 18px location dot with a cream surround. At the top edge, the label moves below.</p></div>
+<div><h2>Room for the name</h2><p>A 12px gap separates label and dot. Labels wrap complete names, cap at 208px (176px on phones), and keep a 12px map inset.</p></div>
+<div><h2>A brief entrance</h2><p>Only selection and Replay trigger motion. Reduced motion keeps every label and dot still. The directory list and details retain selection ownership.</p></div>
+</section>
+<p class="selection-summary" id="selection-summary" role="status" data-testid="selection-summary">Current preference: Cobalt capsule. This study does not change the live directory.</p>
+<p class="sr-only" id="scenario-status" role="status" data-testid="scenario-status"></p>
+</main>
+<footer class="foot"><p>Proposal for visual review. Street blocks are drawn for this comparison.<br><span id="font-status" data-testid="font-status">Typography: repository Hanken Grotesk when available; system sans fallback otherwise.</span></p><p>Behavior references:<br><a href="https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions.html">WAI: motion from interaction</a><br><a href="https://maplibre.org/maplibre-gl-js/docs/examples/variable-label-placement/">MapLibre: label placement</a></p></footer>
+</div>
+<script>
+"use strict";
+(() => {
+  const svgNS = "http://www.w3.org/2000/svg";
+  const names = {
+    short: "Little Bear",
+    long: "The Neighborhood Supper Club & Bottle Shop",
+    unbroken: "TheExtraordinarilyLongNeighborhoodSupperClub"
+  };
+  const titles = { capsule: "Cobalt capsule", ticket: "Ice ticket", note: "Atlas note" };
+  const nameSelect = document.getElementById("name");
+  const positionSelect = document.getElementById("position");
+  const reduce = document.getElementById("reduce-motion");
+  const replay = document.getElementById("replay");
+  const osMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const options = [...document.querySelectorAll(".option")];
+  const animations = new Set();
+  const normalPoints = [[.15,.30],[.77,.24],[.25,.77],[.81,.75],[.70,.48],[.32,.47]];
+  function node(tag, attributes) {
+    const el = document.createElementNS(svgNS, tag);
+    Object.entries(attributes).forEach(([key,value]) => el.setAttribute(key, value));
+    return el;
+  }
+  // The same invented blocks, roads and dots are used in each comparison.
+  function drawMap(map) {
+    const svg = node("svg", { viewBox:"0 0 400 356", preserveAspectRatio:"none", "aria-hidden":"true" });
+    svg.append(node("rect", { width:400, height:356, fill:"#eaf0ee" }));
+    const blocks = [[-12,12,89,59],[95,12,97,59],[213,12,66,59],[303,12,110,59],
+      [-12,94,89,81],[95,94,97,81],[213,94,66,81],[303,94,110,81],
+      [-12,198,89,64],[95,198,97,64],[213,198,66,64],[303,198,110,64],
+      [-12,284,89,75],[95,284,97,75],[213,284,66,75],[303,284,110,75]];
+    blocks.forEach(([x,y,width,height],i) => {
+      svg.append(node("rect", {x,y,width,height,rx:3,fill:i===3||i===11?"#d9e5db":"#e0e5e1",stroke:"#d4dcd6","stroke-width":1}));
+      if(i!==3&&i!==11) svg.append(node("rect",{x:x+9,y:y+9,width:width-18,height:height-18,rx:1,fill:"#e9eae3",stroke:"#d8dcd4","stroke-width":1}));
+    });
+    const roads = node("g", {fill:"none",stroke:"#fdfdfc","stroke-width":16});
+    roads.append(node("path",{d:"M86 0V356 M202 0V356 M291 0V356 M0 83H400 M0 187H400 M0 273H400"}));
+    svg.append(roads);
+    const labels = node("g",{fill:"#74818a","font-family":"system-ui, sans-serif","font-size":8,"letter-spacing":1});
+    [["GARDEN STREET",17,86],["MARKET STREET",230,190],["NORTH AVENUE",101,276]].forEach(([text,x,y]) => {
+      const label=node("text",{x,y});label.textContent=text;labels.append(label);
+    });
+    svg.append(labels);map.prepend(svg);
+    normalPoints.forEach(([x,y]) => {
+      const dot=document.createElement("span");dot.className="normal-dot";dot.style.left=(x*100)+"%";dot.style.top=(y*100)+"%";map.querySelector(".dots").append(dot);
+    });
+  }
+  function stopAnimations() { animations.forEach(animation=>animation.cancel());animations.clear(); }
+  function reduced() { return reduce.checked || osMotion.matches; }
+  function animate(el, frames, duration) {
+    if (!el.animate || reduced()) return;
+    const animation=el.animate(frames,{duration,easing:"cubic-bezier(.2,.8,.25,1)"});
+    animations.add(animation);animation.onfinish=()=>animations.delete(animation);animation.oncancel=()=>animations.delete(animation);
+  }
+  function entrance(option) {
+    const face=option.querySelector(".label-face");
+    const type=option.dataset.direction;
+    if(type==="capsule") animate(face,[{opacity:0,transform:"translateY(4px)"},{opacity:1,transform:"translateY(0)"}],220);
+    if(type==="ticket") {
+      animate(face,[{opacity:0,transform:"translateY(6px)"},{opacity:1,transform:"translateY(0)"}],180);
+      animate(option.querySelector(".rule"),[{transform:"scaleX(0)"},{transform:"scaleX(1)"}],220);
+    }
+    if(type==="note") {
+      animate(face,[{opacity:0},{opacity:1}],180);
+      animate(option.querySelector(".rule"),[{transform:"scaleX(0)"},{transform:"scaleX(1)"}],160);
+    }
+    animate(option.querySelector(".dot-face"),[{transform:"scale(.78)"},{transform:"scale(1)"}],180);
+  }
+  function place(option) {
+    const map=option.querySelector(".map");
+    const dot=option.querySelector(".selected-dot");
+    const label=option.querySelector(".label-position");
+    const position=positionSelect.value;
+    const w=map.clientWidth,h=map.clientHeight;
+    const x=position==="left"?21:position==="right"?w-21:w*.52;
+    const y=position==="top"?21:h*.59;
+    dot.style.left=x+"px";dot.style.top=y+"px";
+    const width=label.offsetWidth,height=label.offsetHeight;
+    const left=Math.max(12,Math.min(w-width-12,x-width/2));
+    const above=y-9-12-height;
+    const below=above<12;
+    label.style.left=left+"px";label.style.top=(below?y+9+12:above)+"px";
+    label.dataset.side=below?"below":"above";
+    const clamped=Math.abs(left-(x-width/2))>.5;
+    option.querySelector(".placement").textContent=below?"Below the point: top edge leaves no room above.":clamped?"Above the point; shifted inward to keep the full name visible.":"Above the point; centered on its location.";
+  }
+  function render(play) {
+    stopAnimations();
+    options.forEach(option=>{
+      option.querySelector(".venue-name").textContent=names[nameSelect.value];
+      place(option);
+    });
+    document.getElementById("scenario-status").textContent="Showing "+names[nameSelect.value]+", "+positionSelect.options[positionSelect.selectedIndex].text+".";
+    if(play&&!reduced()) options.forEach(entrance);
+  }
+  function motionState() {
+    stopAnimations();
+    const isReduced=reduced();
+    document.documentElement.dataset.reducedMotion=String(isReduced);
+    replay.disabled=isReduced;
+    document.getElementById("motion-note").textContent=osMotion.matches?"System reduced motion is active. All entrances are still.":reduce.checked?"All entrances are still.":"Motion plays on selection or Replay.";
+  }
+  options.forEach(option=>drawMap(option.querySelector(".map")));
+  nameSelect.addEventListener("change",()=>render(true));
+  positionSelect.addEventListener("change",()=>render(true));
+  reduce.addEventListener("change",motionState);
+  osMotion.addEventListener("change",motionState);
+  replay.addEventListener("click",()=>render(true));
+  document.querySelectorAll('input[name="direction"]').forEach(input=>input.addEventListener("change",()=>{
+    document.getElementById("selection-summary").textContent="Current preference: "+titles[input.value]+". This study does not change the live directory.";
+    stopAnimations();if(!reduced()) entrance(input.closest(".option"));
+  }));
+  let resizeFrame;
+  const observer = new ResizeObserver(()=>{
+    cancelAnimationFrame(resizeFrame);resizeFrame=requestAnimationFrame(()=>render(false));
+  });
+  options.forEach(option=>observer.observe(option.querySelector(".map")));
+  document.addEventListener("visibilitychange",()=>{if(document.hidden)stopAnimations();});
+  motionState();render(false);
+  document.fonts.ready.then(()=>{
+    render(false);
+    const sans=document.fonts.check('600 14px "Hanken Grotesk"');
+    document.getElementById("font-status").textContent=sans?
+      "Typography: repository Hanken Grotesk loaded. KING CUBE above is text for this study.":
+      "Typography: system sans fallback. KING CUBE above is text for this study.";
+  });
+})();
+</script>
+</body>
+</html>

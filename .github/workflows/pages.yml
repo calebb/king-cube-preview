@@ -84,3 +84,26 @@ jobs:
           name: interaction-consistency-evidence
           path: evidence/interaction-consistency
           retention-days: 7
+  verify-marker-study:
+    needs: deploy
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '24.16.0'
+      - run: npm ci --prefix qa --ignore-scripts --no-audit --no-fund
+      - run: node qa/node_modules/playwright/cli.js install --with-deps chromium webkit
+      - run: node scripts/map-label-study-browser.cjs
+        env:
+          NODE_PATH: ${{ github.workspace }}/qa/node_modules
+          PREVIEW_URL: ${{ needs.deploy.outputs.url }}marker-study/
+      - if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: deployed-marker-study-evidence
+          path: review/map-label-study/browser/
+          retention-days: 14
