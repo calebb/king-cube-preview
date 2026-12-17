@@ -1,0 +1,41 @@
+{
+  "applicationCommit": "5dcc75424cbdc17599d4325994a00ecc13754481",
+  "reviewedCandidate": "f9ef79b6a916457a2c054a35b74d35703a247379",
+  "workflow": 49940109571,
+  "jobs": {
+    "build": 153925643153,
+    "deploy": 153925823504,
+    "live": 153925938947,
+    "interactions": 153925938931
+  },
+  "outcome": "All four jobs completed successfully",
+  "url": "https://calebb.github.io/king-cube-preview/",
+  "htmlSHA256": "349a826070c3314a34167605e536e8ccafb1b69495f0121893a252d8378ebaba",
+  "routeWidthChecks": 273,
+  "interactionWidths": [
+    320,
+    390,
+    768,
+    1440
+  ],
+  "webkitTouchWidth": 390,
+  "verified": [
+    "canonical data gate before deploy",
+    "private data exclusions",
+    "exact delivered fingerprint",
+    "outside dismissal and dirty draft recovery",
+    "single location picker without visible prefix",
+    "1px border roles",
+    "exact prices including genuine cents",
+    "checkout/account/directory/Home regressions"
+  ],
+  "physicalDeviceCertification": false,
+  "realProviderActivation": false,
+  "sourceProvenance": {
+    "exportSource": "1fc60d795b4a1fb75a1beaa3a9020c4189238f73",
+    "finalPrivateSource": "e9f9bbb71211fbf791874b0b3f2e27e09a340857",
+    "identicalPrototypeSourceTree": "458a0f5a9d1992e1682c5e47d1ba699465a9b048",
+    "identicalStaticAssetsTree": "a9c2118a5b307ee7996c974e8d644631591ac265"
+  },
+  "evidenceCommitChangesDocumentationOnly": true
+}
