@@ -1,0 +1,9 @@
+{
+  "source": "1fc60d795b4a1fb75a1beaa3a9020c4189238f73",
+  "sourceRepository": "calebb/king-cube",
+  "baseline": "6455b9c3b2578f202bb0c1c9d6265e0f6353eb10",
+  "canonicalIncludes": 104,
+  "interfaceDelta": "CSV security only; other template bytes retain the frozen release",
+  "gate": "scripts/validate-public-artifact.cjs",
+  "realProviderActivation": false
+}

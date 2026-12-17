@@ -18,6 +18,7 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: '24.16.0'
+      - run: node scripts/test-public-artifact.cjs
       - run: node scripts/build-preview.cjs
       - uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b
         with:
@@ -45,15 +46,15 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: '24.16.0'
-      - run: npm install --prefix "$RUNNER_TEMP/qa" --ignore-scripts playwright@1.66.0
-      - run: node "$RUNNER_TEMP/qa/node_modules/playwright/cli.js" install --with-deps chromium webkit
+      - run: npm ci --prefix qa --ignore-scripts --no-audit --no-fund
+      - run: node qa/node_modules/playwright/cli.js install --with-deps chromium webkit
       - run: node scripts/check-live.cjs
         env:
-          NODE_PATH: ${{ runner.temp }}/qa/node_modules
+          NODE_PATH: ${{ github.workspace }}/qa/node_modules
           PREVIEW_URL: ${{ needs.deploy.outputs.url }}
       - run: node scripts/check-customer-flows.cjs
         env:
-          NODE_PATH: ${{ runner.temp }}/qa/node_modules
+          NODE_PATH: ${{ github.workspace }}/qa/node_modules
           PREVIEW_URL: ${{ needs.deploy.outputs.url }}
       - if: always()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
@@ -71,11 +72,11 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: '24.16.0'
-      - run: npm install --prefix "$RUNNER_TEMP/qa" --ignore-scripts playwright@1.66.0
-      - run: node "$RUNNER_TEMP/qa/node_modules/playwright/cli.js" install --with-deps chromium webkit
+      - run: npm ci --prefix qa --ignore-scripts --no-audit --no-fund
+      - run: node qa/node_modules/playwright/cli.js install --with-deps chromium webkit
       - run: node scripts/check-interactions-live.cjs
         env:
-          NODE_PATH: ${{ runner.temp }}/qa/node_modules
+          NODE_PATH: ${{ github.workspace }}/qa/node_modules
           PREVIEW_URL: ${{ needs.deploy.outputs.url }}
       - if: always()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
