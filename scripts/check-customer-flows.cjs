@@ -1,4 +1,4 @@
-const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict');
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const {chromium,webkit}=require('playwright');
 const output=path.resolve('evidence/customer-browser'),widths=[320,390,768,900,901,1080,1440],results=[];
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -49,7 +49,8 @@ async function main(){
   await page.getByRole('button',{name:'Confirm test order',exact:true}).filter({visible:true}).click();
   await page.locator('[data-checkout-page] [aria-invalid="true"]').first().waitFor({state:'visible'});
   for(const[name,value]of Object.entries({biz:'Example Bar',contact:'Sample Owner',email:'owner@example.test',phone:'4045550100',street:'100 Example Street',city:'Atlanta',state:'GA',zip:'30303'}))await page.locator('[data-checkout-page] [name="'+name+'"]').fill(value);
-  await page.getByText('Test checkout. No charge.',{exact:true}).filter({visible:true}).click();
+  assert(await page.getByText('Test card',{exact:true}).filter({visible:true}).count(),'Guest checkout is missing the test card');
+  assert(await page.getByText('Test bank account',{exact:true}).filter({visible:true}).count(),'Guest checkout is missing the test bank account');
   assert.equal(await page.locator('[data-checkout-page] [aria-invalid="true"]').count(),0,'Corrected checkout fields retained stale errors');await snap(page,'guest-checkout-'+width);
   await page.evaluate(()=>window.KC_CHECKOUT_PREVIEW.declineNext=true);
   await page.getByRole('button',{name:'Confirm test order',exact:true}).filter({visible:true}).click();
@@ -74,43 +75,13 @@ async function main(){
    await discard.getByRole('button',{name:'Discard details',exact:true}).click();await auth.waitFor({state:'hidden'});
    assert(await page.getByRole('button',{name:'Sign in or open an account',exact:true}).evaluate(e=>e===document.activeElement),'Sign-in focus did not return');
    await page.getByRole('button',{name:'Sign in or open an account',exact:true}).click();
+   await auth.waitFor({state:'visible'});
   }
-  await auth.getByRole('button',{name:'Try the sample account',exact:true}).click();await auth.getByRole('button',{name:'Show code',exact:true}).click();
-  const code=(await auth.locator('[data-signin-code]').innerText()).trim();await auth.locator('input[data-auth-focus="code"]').fill(code);
-  await auth.getByRole('button',{name:/Sign in|Continue|Open account/}).filter({visible:true}).first().click();
-  await page.locator('[data-screen-label="Account"]').filter({visible:true}).first().waitFor();
-  assert.equal(await page.evaluate(()=>window.KC_DATA.ACCOUNT.name),'Sample Restaurant');assert.equal(await page.evaluate(()=>window.KC_DATA.STAFF.length),0);await snap(page,'account-'+width);
-  await page.evaluate(()=>location.hash='#/ice');await page.locator('[data-screen-label="Ice lineup"]').waitFor({state:'visible'});card=page.locator('.kc-ice-card').first();if(await card.locator('input').inputValue()==='0')await card.locator('.kc-bag-step--plus').click();
-  await cart(page);await page.locator('[data-dlg="drawer"]').getByRole('button',{name:'Continue',exact:true}).click();
-  await page.locator('[data-checkout-details]').waitFor({state:'visible'});
-  assert(await page.locator('.kc-checkout-saved').filter({visible:true}).count());
-  await page.locator('[data-checkout-details] input[value="test_bank"]').check();await snap(page,'account-payment-'+width,'[data-dlg="drawer"]');
-  await page.locator('[data-checkout-details]').getByRole('button',{name:'Confirm test order',exact:true}).click();await page.getByRole('heading',{name:'Bank payment processing',exact:true}).filter({visible:true}).waitFor();
-  await page.locator('[data-dlg="drawer"] .kc-cart-close').click();
-  if(width===390){
-   await page.evaluate(()=>location.hash='#/ice');await page.locator('[data-screen-label="Ice lineup"]').waitFor({state:'visible'});
-   await cart(page);let drawer=page.locator('[data-dlg="drawer"]');
-   assert.equal(await drawer.getByRole('heading',{name:'Bank payment processing',exact:true}).filter({visible:true}).count(),0,'A prior payment receipt leaked into the new review');
-   await drawer.locator('#checkout-stamp-mode').selectOption('new');
-   assert.doesNotMatch(await drawer.locator('.kc-cart-footer').innerText(),/Includes the one-time|stamp/i);
-   await drawer.getByRole('button',{name:'Continue',exact:true}).click();
-   await drawer.locator('[data-cart-stamp-upload][aria-invalid="true"]').waitFor({state:'visible'});
-   await drawer.getByText('Upload artwork to continue.',{exact:true}).waitFor();
-   assert(await drawer.locator('[data-cart-stamp-upload]').evaluate(e=>e===document.activeElement),'Missing artwork was not focused');
-   await snap(page,'stamp-missing-'+width,'[data-dlg="drawer"]');
-   await drawer.getByRole('button',{name:'Add details',exact:true}).filter({visible:true}).click();
-   await drawer.locator('[data-cart-stamp-note]').fill('Use the wordmark');
-   await drawer.getByRole('button',{name:'Remove details',exact:true}).click();
-   assert.equal(await drawer.locator('[data-cart-stamp-note]').inputValue(),'');assert.equal(await drawer.locator('[data-cart-stamp-note]').isVisible(),false);
-   await drawer.locator('[data-cart-stamp-upload]').setInputFiles({name:'preview-wordmark.svg',mimeType:'image/svg+xml',buffer:Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40"><path d="M4 4h32v32H4z"/></svg>')});
-   await drawer.getByText(/^Uploaded,/).waitFor();assert.equal(await drawer.locator('.kc-cart-stamp').getAttribute('data-stamp-invalid'),'false');
-   await drawer.getByRole('button',{name:'Add details',exact:true}).filter({visible:true}).click();
-   await drawer.locator('[data-cart-stamp-note]').fill('Centered on the cube');await snap(page,'stamp-details-'+width,'[data-dlg="drawer"]');
-   await drawer.getByRole('button',{name:'Remove details',exact:true}).click();
-   assert(await drawer.getByText(/^Uploaded,/).isVisible(),'Removing details removed the artwork');
-   await drawer.getByRole('button',{name:'Continue',exact:true}).click();await drawer.locator('[data-checkout-details]').waitFor({state:'visible'});
-   await drawer.locator('.kc-cart-close').click();
-  }
+  await page.keyboard.press('Escape');
+  if(await page.locator('[data-dlg="confirm"]').isVisible().catch(()=>false))await page.locator('[data-dlg="confirm"]').getByRole('button',{name:'Discard details',exact:true}).click();
+  await auth.waitFor({state:'hidden'});
+  assert.equal(await page.locator('[data-screen-label="Account"]').count(),0);
+  assert(await page.evaluate(()=>!window.KC_DATA.ACCOUNT&&window.KC_DATA.STAFF.length===0));
   await ready(page,'/restaurants','Restaurant guide');
   const frame=page.locator('.kc-guide-controls'),b=await frame.boundingBox();assert(b.x>=0&&b.x+b.width<=width+1);
   assert.equal(await frame.locator('.kc-guide-count').count(),0);
@@ -126,110 +97,13 @@ async function main(){
   assert.deepEqual(type[0],type[1],'Editorial intro roles or columns diverge');assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));assert.deepEqual(errors,[]);
   results.push({width,status:'passed'});console.log('CHECKOUT PASS',width);await ctx.close();current=null;
  }
- const signupContext=await browser.newContext({viewport:{width:390,height:568},reducedMotion:'reduce'}),signup=await signupContext.newPage();current=signup;
- await ready(signup,'/ice','Ice lineup');
- await signup.locator('.kc-ice-card').first().locator('.kc-bag-step--plus').click();
- await cart(signup);await signup.locator('[data-dlg="drawer"]').getByRole('button',{name:'Continue',exact:true}).click();
- await signup.waitForURL('**#/checkout');
- await signup.getByRole('button',{name:'Sign in or open an account',exact:true}).click();
- const fresh=signup.locator('[data-dlg="signin"]');
- await fresh.locator('[data-auth-focus="email"]').fill('new-owner@example.test');
- await fresh.getByRole('button',{name:'Show code',exact:true}).click();
- await fresh.locator('[data-auth-focus="code"]').fill((await fresh.locator('[data-signin-code]').innerText()).trim());
- await fresh.getByRole('button',{name:/Sign in|Continue|Open account/}).filter({visible:true}).first().click();
- await fresh.locator('[data-auth-focus="name"]').fill('New Owner');await fresh.locator('input[autocomplete="organization"]').fill('New Sample Restaurant');
- await fresh.getByRole('button',{name:'Create profile',exact:true}).click();
- await fresh.waitFor({state:'hidden'});assert(signup.url().includes('#/checkout'),'Signup discarded checkout route');
- assert.equal(await signup.locator('[data-checkout-page] [name="biz"]').inputValue(),'New Sample Restaurant');
- assert.equal(await signup.locator('[data-checkout-page] [name="email"]').inputValue(),'new-owner@example.test');
- assert(await signup.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
- await signup.evaluate(()=>location.hash='#/account');await signup.locator('[data-screen-label="Account"]').waitFor({state:'visible'});
- await signup.getByRole('heading',{name:'New Sample Restaurant',exact:true}).waitFor();
- await signup.evaluate(()=>location.hash='#/ice');await signup.locator('[data-screen-label="Ice lineup"]').waitFor({state:'visible'});
- await signup.getByRole('button',{name:'New Owner, account menu',exact:true}).click();
- await signup.getByRole('menuitem',{name:/^New Owner/}).filter({visible:true}).click();
- await signup.locator('[data-screen-label="Account"]').waitFor({state:'visible'});await signup.reload();
- await signup.locator('[data-screen-label="Account"]').waitFor({state:'visible'});await signup.getByRole('heading',{name:'New Sample Restaurant',exact:true}).waitFor();
- assert.equal(await signup.evaluate(()=>window.KC_DATA.ACCOUNT.locations[0].street),'');
- for(const route of ['billing','locations','people','details','popups']){await signup.evaluate(r=>location.hash='#/account/'+r,route);await signup.locator('[data-screen-label="Account"]').waitFor({state:'visible'});}
- await signup.getByRole('button',{name:'New Owner, account menu',exact:true}).click();
- await signup.getByRole('menuitem',{name:'Sign out',exact:true}).click();
- assert.equal(await signup.evaluate(()=>sessionStorage.getItem('king-cube-public-profile-v1')),null);
- assert.equal(await signup.evaluate(()=>window.KC_DATA.ACCOUNT),null);
- results.push({width:390,height:568,route:'new-profile-checkout',status:'passed'});console.log('CHECKOUT SIGNUP PASS 390x568');
- await signupContext.close();current=null;
- for(const viewport of [{width:320,height:568},{width:1440,height:900}]){
-  const context=await browser.newContext({viewport,reducedMotion:'reduce'}),profilePage=await context.newPage();current=profilePage;
-  await ready(profilePage,'/ice','Ice lineup');await profilePage.getByRole('button',{name:'Sign in or open an account',exact:true}).click();
-  const auth=profilePage.locator('[data-dlg="signin"]'),panel=await auth.locator(':scope > .kc-customer-panel').boundingBox();
-  assert(panel.y>=15&&panel.y+panel.height<=viewport.height-15,'Short sign-in escaped viewport');
-  await auth.locator('[data-auth-focus="email"]').fill('owner-'+viewport.width+'@example.test');await auth.getByRole('button',{name:'Show code',exact:true}).click();
-  await auth.locator('[data-auth-focus="code"]').fill((await auth.locator('[data-signin-code]').innerText()).trim());await auth.getByRole('button',{name:/Sign in|Continue|Open account/}).filter({visible:true}).first().click();
-  await auth.locator('[data-auth-focus="name"]').fill('Preview Owner');await auth.locator('input[autocomplete="organization"]').fill('Own Restaurant');
-  const create=auth.getByRole('button',{name:'Create profile',exact:true}),createBox=await create.boundingBox();assert(createBox.y>=0&&createBox.y+createBox.height<=viewport.height,'Create profile is unreachable');
-  await create.click();await profilePage.locator('[data-screen-label="Account"]').waitFor({state:'visible'});await profilePage.getByRole('heading',{name:'Own Restaurant',exact:true}).waitFor();
-  assert.equal(await profilePage.locator('[data-screen-label="New account"]').isVisible(),false);
-  await snap(profilePage,'new-profile-'+viewport.width);
-  assert.equal(await profilePage.locator('.kc-delivery-card').count(),0,'Empty delivery hero returned');
-  assert.equal(await profilePage.getByText('No deliveries yet.',{exact:true}).count(),1);
-  assert.equal(await profilePage.getByText('Show all time',{exact:true}).filter({visible:true}).count(),0);
-  assert.equal(await profilePage.getByRole('button',{name:'Delivery CSV',exact:true}).filter({visible:true}).count(),0);
-  const picker=profilePage.locator('[data-account-select="loc"]');assert(await picker.isVisible());assert(await picker.locator('.acct-location-value').evaluate(e=>[e,...e.querySelectorAll('*')].filter(n=>n.textContent.trim()).every(n=>parseFloat(getComputedStyle(n).fontSize)>=15)),'Location name was reduced to label text');await picker.locator('[data-account-select-trigger]').click();
-  const locationOption=picker.getByRole('option');assert.equal(await locationOption.count(),1);await locationOption.click();assert.equal(await picker.locator('[data-account-select-trigger]').getAttribute('aria-expanded'),'false');
-  await profilePage.getByRole('button',{name:'Delivery settings',exact:true}).click();const settings=profilePage.locator('[data-dlg="deliverySettings"]');
-  assert.doesNotMatch(await settings.innerText(),/Bag quantity|Change frequency|Skip this delivery|Pause deliveries|Weekly order reminder/);
-  await settings.getByRole('button',{name:'Close delivery settings',exact:true}).click();
-  await profilePage.evaluate(()=>location.hash='#/account/locations');
-  await profilePage.getByRole('button',{name:'Add a location',exact:true}).click();
-  const location=profilePage.locator('[data-dlg="location"]'),lp=await location.locator(':scope > .kc-customer-panel').boundingBox();
-  assert(lp.width<=900.5&&lp.x>=11&&lp.y>=11&&lp.y+lp.height<=viewport.height-11,'Location modal escapes its viewport');
-  await snap(profilePage,'location-modal-'+viewport.width,'[data-dlg="location"]');
-  await location.getByRole('button',{name:/Close/}).click();
-  await profilePage.evaluate(()=>location.hash='#/account/people');await profilePage.getByRole('button',{name:'Add a person',exact:true}).click();
-  const people=profilePage.locator('[data-dlg="people"]'),pp=await people.locator(':scope > .kc-customer-panel').boundingBox();assert(pp.width<=760.5&&pp.x>=11&&pp.y>=11&&pp.y+pp.height<=viewport.height-11,'People modal escapes viewport');
-  await snap(profilePage,'people-modal-'+viewport.width,'[data-dlg="people"]');
-  await people.getByRole('button',{name:'Close add person',exact:true}).click();
-  await profilePage.evaluate(()=>location.hash='#/account/details');
-  await profilePage.getByLabel('Listing name',{exact:true}).fill('Live venue');
-  await profilePage.getByLabel('Website',{exact:true}).fill('example.test');
-  await profilePage.getByLabel(/^Instagram/).fill('kingcubeice');
-  const preview=profilePage.locator('[data-guide-card-preview]');await preview.getByText('Live venue',{exact:true}).waitFor();
-  assert.match(await preview.getByRole('link',{name:'@kingcubeice',exact:true}).getAttribute('href'),/^https:\/\/(?:www\.)?instagram\.com\/kingcubeice\/?$/);
-  assert.equal(await preview.getByRole('link',{name:'Website',exact:true}).getAttribute('href'),'https://example.test/');
-  await snap(profilePage,'listing-live-'+viewport.width,'[data-screen-label="Account"]');
-  await profilePage.evaluate(()=>location.hash='#/account/popups');
-  const popup=profilePage.locator('kc-popup-workspace');await popup.locator('[data-field="publicAddress"]').waitFor({state:'visible'});
-  assert.equal(await popup.locator('textarea[data-field="publicAddress"]').count(),0);
-  assert.equal(await popup.locator('[data-field="publicCity"]').count(),1);
-  assert(await popup.locator('select').first().evaluate(e=>getComputedStyle(e).appearance==='none'&&getComputedStyle(e).backgroundImage.includes('data:image/svg')));
-  await snap(profilePage,'popups-address-'+viewport.width,'kc-popup-workspace');
-
-
-
-  await profilePage.evaluate(()=>scrollTo(0,0));await profilePage.getByRole('button',{name:'Preview Owner, account menu',exact:true}).click();
-  await profilePage.getByRole('menuitem',{name:'My profile',exact:true}).click();
-  const photo=profilePage.locator('[data-dlg="profilePhoto"]'),photoBox=await photo.locator(':scope > .kc-customer-panel').boundingBox();
-  assert(photoBox.width<=480.5&&photoBox.x>=11&&photoBox.y>=11&&photoBox.y+photoBox.height<=viewport.height-11,'Photo modal escapes viewport');
-  const png=await profilePage.evaluate(()=>{const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');x.fillStyle='#233ED2';x.fillRect(0,0,128,128);x.fillStyle='#DCEBFB';x.fillRect(32,32,64,64);return c.toDataURL('image/png').split(',')[1];});
-  await photo.getByLabel('Profile photo',{exact:true}).setInputFiles({name:'profile.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')});
-  await photo.getByAltText('Your selected profile photo',{exact:true}).waitFor();await snap(profilePage,'profile-photo-'+viewport.width,'[data-dlg="profilePhoto"]');
-  await photo.getByRole('button',{name:'Save',exact:true}).click();await photo.waitFor({state:'hidden'});
-  const avatar=profilePage.getByRole('button',{name:'Preview Owner, account menu',exact:true});
-  await avatar.locator('img').waitFor();await profilePage.reload();await profilePage.locator('[data-screen-label="Account"]').waitFor({state:'visible'});await avatar.locator('img').waitFor();
-  await avatar.click();await profilePage.getByRole('menuitem',{name:'My profile',exact:true}).click();await photo.getByRole('button',{name:'Remove photo',exact:true}).click();await photo.getByRole('button',{name:'Cancel',exact:true}).click();await photo.waitFor({state:'hidden'});assert.equal(await avatar.locator('img').count(),1,'Cancel removed committed photo');
-  await avatar.click();await profilePage.getByRole('menuitem',{name:'My profile',exact:true}).click();await photo.getByRole('button',{name:'Remove photo',exact:true}).click();await photo.getByRole('button',{name:'Save',exact:true}).click();await photo.waitFor({state:'hidden'});assert.equal(await avatar.locator('img').count(),0,'Remove did not restore initials');
-  await context.close();current=null;console.log('OWN PROFILE PASS',viewport.width,viewport.height);
- }
 
  for(const width of [320,390]){
   const context=await browser.newContext({viewport:{width,height:568},reducedMotion:'reduce'}),page=await context.newPage();current=page;
-  await ready(page,'/ice','Ice lineup');await page.getByRole('button',{name:'Sign in or open an account',exact:true}).click();
-  const auth=page.locator('[data-dlg="signin"]');await auth.getByRole('button',{name:'Try the sample account',exact:true}).click();await auth.getByRole('button',{name:'Show code',exact:true}).click();
-  await auth.locator('[data-auth-focus="code"]').fill((await auth.locator('[data-signin-code]').innerText()).trim());await auth.getByRole('button',{name:'Sign in',exact:true}).click();
-  await page.locator('[data-screen-label="Account"]').waitFor({state:'visible'});await page.evaluate(()=>location.hash='#/ice');await page.locator('[data-screen-label="Ice lineup"]').waitFor({state:'visible'});
+  await ready(page,'/ice','Ice lineup');
   await page.locator('.kc-ice-card').first().locator('.kc-bag-step--plus').click();
   await page.getByRole('button',{name:/^(?:Review order|View \d+ bags?|\d+ bags?)(?:\s|$)/}).filter({visible:true}).first().click();
-  const drawer=page.locator('[data-dlg="drawer"]');await drawer.locator('#checkout-stamp-mode').selectOption('new');await drawer.locator('.kc-cart-body').evaluate(e=>e.scrollTop=0);
+  const drawer=page.locator('[data-dlg="drawer"]');await drawer.locator('#checkout-stamp-mode').getByRole('radio',{name:'New stamp',exact:true}).click();await drawer.locator('.kc-cart-body').evaluate(e=>e.scrollTop=0);
   await drawer.getByRole('button',{name:'Continue',exact:true}).click();await drawer.getByText('Upload artwork to continue.',{exact:true}).waitFor();
   const upload=await drawer.locator('.kc-cart-stamp-file-trigger').boundingBox(),body=await drawer.locator('.kc-cart-body').boundingBox();
   assert(upload.y>=body.y-1&&upload.y+upload.height<=body.y+body.height+1,'Upload target outside the short drawer body');
@@ -274,10 +148,10 @@ async function main(){
   assert.equal(await page.locator('.kc-ice-card-price strong').first().innerText(),expected.monthly);
   if([390,1440].includes(width)){
    await page.evaluate(()=>scrollTo(0,0));
-   await page.getByRole('button',{name:'Sign in or open an account',exact:true}).click();const auth=page.locator('[data-dlg="signin"]');
-   await auth.getByRole('button',{name:'Try the sample account',exact:true}).click();await auth.getByRole('button',{name:'Show code',exact:true}).click();await auth.locator('[data-auth-focus="code"]').fill((await auth.locator('[data-signin-code]').innerText()).trim());await auth.getByRole('button',{name:'Sign in',exact:true}).click();
-   await page.locator('[data-screen-label="Account"]').waitFor({state:'visible'});await page.evaluate(()=>location.hash='#/ice/cube');await page.locator('[data-screen-label="Product detail"]').waitFor({state:'visible'});
-   await page.locator('.kc-pdp-order-panel').getByRole('button',{name:/^Pickup/}).click();assert.equal((await page.evaluate(()=>JSON.parse(localStorage.getItem('kc-order-v1')))).freq,'monthly');
+   await page.getByRole('button',{name:'Sign in or open an account',exact:true}).click();
+   const auth=page.locator('[data-dlg="signin"]');await auth.waitFor({state:'visible'});
+   await page.keyboard.press('Escape');await auth.waitFor({state:'hidden'});
+   assert.equal(await page.locator('[data-screen-label="Account"]').count(),0);
   }
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Pricing controls overflow');
   console.log('FULFILLMENT_PASS',width);await context.close();current=null;

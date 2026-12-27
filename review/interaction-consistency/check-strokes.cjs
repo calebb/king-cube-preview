@@ -2,13 +2,13 @@
 const assert=require('node:assert/strict');
 
 /** Read-only stroke regression on the normal browser UI.
- * Caller supplies a signed-in Sample Restaurant page on /account and
- * snap(page,name,selector?). No controller access, fixtures or provider writes.
+ * Caller supplies a booted marketing page and snap(page,name,selector?).
+ * The sanitized public preview has no signed-in account surface.
+ * No controller access, fixtures or provider writes.
  */
 module.exports=async function checkStrokes(page,snap,options={}){
   const baseline=!!options.baseline,tag=baseline?'before':'after',original=page.viewportSize();
   const results={baseline,account:[],families:[]};
-  const viewports=[{width:320,height:568},{width:390,height:844},{width:768,height:900},{width:1440,height:900}];
   async function route(hash,label){
     await page.evaluate(h=>{location.hash=h;window.scrollTo(0,0);},hash);
     await page.locator('[data-screen-label="'+label+'"]').filter({visible:true}).waitFor({state:'visible'});
@@ -37,37 +37,9 @@ module.exports=async function checkStrokes(page,snap,options={}){
     if(!baseline){assert(record,context+' is missing');assert(record.widths.some(x=>x>0),context+' has no measured border');
       for(const w of record.widths.filter(x=>x>0))assert.equal(w,1,context+' changed ordinary border width');}
   }
-  async function boundary(section){
-    const toolbar=await edge(section+' .acct-history-toolbar','Bottom');
-    const empty=await edge(section+' .kc-account-empty','Top');
-    const gap=empty.top-toolbar.bottom;
-    if(!baseline){
-      assert.equal(toolbar.width,1,'Toolbar must own one separator');
-      assert.equal(empty.width,0,'Empty state adds a second separator');
-      assert(Math.abs(gap)<.1,'Empty state no longer follows its toolbar');
-      assert.equal(toolbar.width+empty.width,1,'Adjacent empty boundary is thicker than one pixel');
-    }
-    return {toolbar,empty,gap,combinedWidth:toolbar.width+empty.width};
-  }
   try{
-    for(const viewport of viewports){
-      await page.setViewportSize(viewport);await route('#/account','Account');
-      const upcoming=await edge('.acct-coming-header','Bottom');
-      const history=await boundary('section[aria-labelledby="hist-h"]');
-      const location=await control('[data-account-select="loc"]>[data-account-select-trigger]');
-      const settings=await control('[data-settings-trigger]');
-      onePixel(location,'Location outline');onePixel(settings,'Delivery settings outline');
-      if(!baseline){
-        assert.equal(upcoming.width,1,'Upcoming separator width');
-        assert.equal(upcoming.color,history.toolbar.color,'Account dividers differ in color');
-      }
-      if(snap)await snap(page,'strokes-account-'+viewport.width+'-'+tag,'[data-screen-label="Account"]');
-      await route('#/account/billing','Account');
-      const billing=await boundary('section[aria-labelledby="inv-h"]');
-      if(!baseline)assert.equal(billing.toolbar.color,upcoming.color,'Billing divider differs from Deliveries');
-      if(snap&&[390,1440].includes(viewport.width))await snap(page,'strokes-billing-'+viewport.width+'-'+tag,'[data-screen-label="Account"]');
-      results.account.push({viewport,upcoming,history,billing,location,settings});
-    }
+    assert.equal(await page.locator('[data-screen-label="Account"]').count(),0,'Marketing preview exposed Account during stroke checks');
+    assert(await page.evaluate(()=>!window.KC_DATA.ACCOUNT),'Marketing preview installed account data during stroke checks');
     await page.setViewportSize({width:1440,height:900});
     const families=[
       {hash:'#/',label:'Home',selectors:['.kc-ice-card','[data-catalog-bags]']},
@@ -97,7 +69,7 @@ module.exports=async function checkStrokes(page,snap,options={}){
     }
   }finally{
     if(original)await page.setViewportSize(original);
-    await route('#/account','Account');
+    await route('#/','Home');
   }
   return results;
 };
