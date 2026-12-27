@@ -57,6 +57,12 @@ function dataFromProgram(source){
  const canonical=JSON.stringify(value).replace(/[\u007f-\uffff]/g,c=>'\\u'+c.charCodeAt(0).toString(16).padStart(4,'0'));
  assert.equal(json,canonical,'Noncanonical public data JSON');return validateData(value);
 }
+const expectedFavicon='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">\n<rect width="64" height="64" rx="15" fill="#1e3fc8"/>\n<path fill="#dcedff" d="M32 6 56 18 32 30 8 18Z"/>\n<path fill="#fff" d="M8 22 30 33V58L8 46Z"/>\n<path fill="#9fcfff" d="M56 22 34 33V58L56 46Z"/>\n</svg>\n';
+function validateFavicon(svg){
+ assert(typeof svg==='string'&&svg===expectedFavicon,'Unexpected favicon.svg');
+ assert(!/<script|on[a-z]+=|javascript:/i.test(svg),'Favicon must remain a static SVG');
+ return svg;
+}
 function validatePublicArtifact(html){
  assert(typeof html==='string'&&Buffer.byteLength(html)<=20*1024*1024,'Invalid public artifact size');
  const manifest=scriptPayload(html,'manifest'),template=scriptPayload(html,'template');
@@ -75,4 +81,4 @@ function validatePublicArtifact(html){
  for(const entry of Object.values(manifest))if(entry.mime?.startsWith('font/')&&entry.data)assert(!/\s/.test(entry.data),'Font base64 whitespace');
  return {data,template,manifest};
 }
-module.exports={validatePublicArtifact,validateData,dataFromProgram,privateArrays};
+module.exports={validatePublicArtifact,validateData,dataFromProgram,privateArrays,validateFavicon,expectedFavicon};
