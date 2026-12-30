@@ -17,4 +17,5 @@ jobs:
           node-version: '24.16.0'
           package-manager-cache: false
       - run: node scripts/test-public-artifact.cjs
+      - run: node scripts/test-launch-navigation.cjs
       - run: node scripts/build-preview.cjs
